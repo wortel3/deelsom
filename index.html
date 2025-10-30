@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktiewe Langdeling</title>
+    <!-- Laai Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gebruik 'n vriendelike, leesbare font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Pasgemaakte style vir die "huisie" */
+        .huisie-lyn {
+            border-top: 3px solid #334155; /* slate-700 */
+            padding-top: 2px;
+        }
+        .huisie-kant {
+            border-left: 3px solid #334155; /* slate-700 */
+            padding-left: 0.75rem; /* pl-3 */
+        }
+        /* Style vir die "Deel-Familie" wat aktief is */
+        .familie-lid.aktief {
+            transform: scale(1.1);
+            background-color: #fef08a; /* yellow-200 */
+            border-color: #facc15; /* yellow-400 */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        /* Animasie vir 'n korrekte antwoord */
+        @keyframes correct-flash {
+            0% { background-color: #dcfce7; } /* green-100 */
+            100% { background-color: white; }
+        }
+        .correct-flash {
+            animation: correct-flash 0.5s ease-out;
+        }
+        /* Animasie vir 'n verkeerde antwoord */
+        @keyframes incorrect-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .incorrect-shake {
+            animation: incorrect-shake 0.3s ease-in-out;
+            background-color: #fee2e2; /* red-100 */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Hoof houer vir die toepassing -->
+    <div id="app-container" class="w-full max-w-md bg-white p-6 rounded-2xl shadow-xl">
+        
+        <h1 class="text-3xl font-bold text-center text-slate-800 mb-6">Langdeling Oefening</h1>
+
+        <!-- Die area vir die deelsom -->
+        <div id="problem-container" class="flex items-start justify-center text-3xl font-mono font-bold text-slate-700 mb-6">
+            <!-- Deelser (buite) -->
+            <div id="divisor" class="pt-10 pr-3">4</div>
+            
+            <!-- Die "Huisie" -->
+            <div class="huisie-kant">
+                <!-- Antwoord (bo-op die dak) -->
+                <div id="quotient" class="huisie-lyn h-10 min-w-[100px] text-right pr-2">
+                    <span id="q-digit-0" class="text-white">0</span>
+                    <span id="q-digit-1" class="text-white">0</span>
+                </div>
+                <!-- Getal wat gedeel word (binne) -->
+                <div id="dividend" class="h-10 text-right pr-2">
+                    <span id="d-digit-0" class="aktief-deel">9</span>
+                    <span id="d-digit-1">6</span>
+                </div>
+                <!-- Werk-area vir aftrek -->
+                <div id="working-area" class="text-right pr-2">
+                    <!-- Hierdie sal dinamies ingevul word deur JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Die Deel-Familie as helpers -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-center text-slate-600 mb-3">Onthou die Familie!</h2>
+            <div class="grid grid-cols-4 gap-2 text-center">
+                <div id="familie-pappa" class="familie-lid border-2 border-slate-300 bg-slate-50 rounded-lg p-2 transition-all">
+                    <div class="text-2xl">👨‍🦰</div>
+                    <div class="text-sm font-semibold">Pappa</div>
+                    <div class="text-xs text-slate-500">Deel</div>
+                </div>
+                <div id="familie-mamma" class="familie-lid border-2 border-slate-300 bg-slate-50 rounded-lg p-2 transition-all">
+                    <div class="text-2xl">👩‍🦰</div>
+                    <div class="text-sm font-semibold">Mamma</div>
+                    <div class="text-xs text-slate-500">Maal</div>
+                </div>
+                <div id="familie-sussie" class="familie-lid border-2 border-slate-300 bg-slate-50 rounded-lg p-2 transition-all">
+                    <div class="text-2xl">👧</div>
+                    <div class="text-sm font-semibold">Sussie</div>
+                    <div class="text-xs text-slate-500">Aftrek</div>
+                </div>
+                <div id="familie-boetie" class="familie-lid border-2 border-slate-300 bg-slate-50 rounded-lg p-2 transition-all">
+                    <div class="text-2xl">👦</div>
+                    <div class="text-sm font-semibold">Boetie</div>
+                    <div class="text-xs text-slate-500">Bring af</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Boodskap en kontrole area -->
+        <div id="controls-container" class="text-center">
+            <!-- Boodskap vir instruksies -->
+            <p id="message-area" class="text-lg font-medium text-blue-700 h-16 mb-4">Kom ons begin! Ons som is 96 ÷ 4. Klik 'Begin' om te begin.</p>
+            
+            <!-- Invoer-area -->
+            <div id="input-area" class="flex items-center justify-center space-x-3 mb-4">
+                <input type="number" id="user-input" class="text-2xl font-bold text-center w-24 p-2 border-2 border-slate-300 rounded-lg shadow-inner focus:border-blue-500 focus:ring-blue-500" disabled>
+                <button id="check-button" class="px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-all" disabled>Gaan voort</button>
+            </div>
+
+            <!-- Knoppie vir 'n nuwe som -->
+            <button id="new-problem-button" class="hidden px-5 py-2 bg-green-600 text-white font-semibold rounded-lg shadow hover:bg-green-700 transition-all">Nuwe Som</button>
+            <button id="start-button" class="px-5 py-2 bg-green-600 text-white font-semibold rounded-lg shadow hover:bg-green-700 transition-all">Begin</button>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Toegang tot die HTML elemente ---
+        const divisorEl = document.getElementById('divisor');
+        const quotientEl = document.getElementById('quotient');
+        const dividendEl = document.getElementById('dividend');
+        const workingAreaEl = document.getElementById('working-area');
+        const messageArea = document.getElementById('message-area');
+        const userInput = document.getElementById('user-input');
+        const checkButton = document.getElementById('check-button');
+        const newProblemButton = document.getElementById('new-problem-button');
+        const startButton = document.getElementById('start-button');
+        
+        const familieLede = {
+            pappa: document.getElementById('familie-pappa'),
+            mamma: document.getElementById('familie-mamma'),
+            sussie: document.getElementById('familie-sussie'),
+            boetie: document.getElementById('familie-boetie'),
+        };
+
+        // --- Spel-veranderlikes (State) ---
+        let currentStep = 'start'; // 'start', 'pappa', 'mamma', 'sussie', 'boetie', 'klaar'
+        let divisor;
+        let dividend;
+        let dividendDigits = [];
+        let currentDividendIndex = 0;
+        let currentWorkingNumber = 0;
+        let quotientDigits = [];
+        
+        // --- Funksie om 'n nuwe som te begin ---
+        function setupProblem(div, divi) {
+            // Stel die getalle
+            divisor = div;
+            dividend = divi;
+            dividendDigits = String(dividend).split('').map(Number); // [9, 6]
+            quotientDigits = [];
+            currentDividendIndex = 0;
+            currentWorkingNumber = 0;
+
+            // Stel die HTML op
+            divisorEl.textContent = divisor;
+            
+            // Stel dividend op
+            dividendEl.innerHTML = '';
+            dividendDigits.forEach((digit, index) => {
+                dividendEl.innerHTML += `<span id="d-digit-${index}">${digit}</span>`;
+            });
+            
+            // Maak antwoord en werk-area skoon
+            quotientEl.innerHTML = '';
+            dividendDigits.forEach((digit, index) => {
+                quotientEl.innerHTML += `<span id="q-digit-${index}" class="text-white">0</span>`;
+            });
+            workingAreaEl.innerHTML = '';
+
+            // Stel knoppies en boodskap terug
+            messageArea.textContent = `Kom ons doen 'n nuwe som! ${dividend} ÷ ${divisor}. Klik 'Begin'.`;
+            userInput.value = '';
+            userInput.disabled = true;
+            checkButton.disabled = true;
+            newProblemButton.classList.add('hidden');
+            startButton.classList.remove('hidden');
+            currentStep = 'start';
+            verligFamilieLid(null);
+        }
+
+        // --- Funksie om 'n nuwe ewekansige som te skep ---
+        function generateNewProblem() {
+            // Skep 'n maklike som vir Graad 3
+            // Deelser: 2, 3, 4, of 5
+            const newDivisor = Math.floor(Math.random() * 4) + 2; 
+            // Antwoord: Tussen 10 en 30
+            const newQuotient = Math.floor(Math.random() * 21) + 10; 
+            // Dividend = Deelser * Antwoord (sodat daar geen res is nie)
+            const newDividend = newDivisor * newQuotient;
+            
+            // Maak seker die dividend is net 2 syfers
+            if (newDividend >= 100) {
+                generateNewProblem(); // Probeer weer as dit te groot is
+                return;
+            }
+            
+            setupProblem(newDivisor, newDividend);
+        }
+
+        // --- Funksie om die regte familie-lid te laat "uitstaan" ---
+        function verligFamilieLid(lid) { // lid kan 'pappa', 'mamma', 'sussie', 'boetie', of null wees
+            Object.values(familieLede).forEach(el => {
+                el.classList.remove('aktief');
+            });
+            if (lid && familieLede[lid]) {
+                familieLede[lid].classList.add('aktief');
+            }
+        }
+        
+        // --- Funksie om die aktiewe deeltal-syfer te verlig ---
+        function verligDividendSyfer(index, deelVanWerksArea = false) {
+            // Haal eers alle verligting af
+             document.querySelectorAll('#dividend span').forEach(el => el.classList.remove('bg-yellow-200', 'rounded-sm'));
+             document.querySelectorAll('#working-area .werk-nommer').forEach(el => el.classList.remove('bg-yellow-200', 'rounded-sm'));
+
+            if (index !== null) {
+                let el;
+                if (deelVanWerksArea) {
+                    // Kry die laaste .werk-nommer
+                    const werksNommers = document.querySelectorAll('#working-area .werk-nommer');
+                    el = werksNommers[werksNommers.length - 1];
+                } else {
+                    el = document.getElementById(`d-digit-${index}`);
+                }
+                
+                if (el) {
+                    el.classList.add('bg-yellow-200', 'rounded-sm');
+                }
+            }
+        }
+
+        // --- Funksie om te begin ---
+        function beginSom() {
+            startButton.classList.add('hidden');
+            checkButton.disabled = false;
+            userInput.disabled = false;
+            
+            // Begin met Pappa
+            currentStep = 'pappa';
+            currentWorkingNumber = dividendDigits[currentDividendIndex];
+            verligFamilieLid('pappa');
+            verligDividendSyfer(currentDividendIndex);
+            messageArea.textContent = `Pappa (Deel): Hoeveel keer gaan ${divisor} in ${currentWorkingNumber} in?`;
+            userInput.focus();
+        }
+
+        // --- Hoof funksie wat die stappe hanteer ---
+        function gaanVoort() {
+            const antwoord = parseInt(userInput.value);
+
+            // Verwyder fout-style as daar was
+            userInput.classList.remove('incorrect-shake');
+
+            if (isNaN(antwoord)) {
+                messageArea.textContent = "Tik asseblief 'n nommer in.";
+                userInput.classList.add('incorrect-shake');
+                userInput.focus();
+                return;
+            }
+            
+            // --- PAPPA SE BEURT (DEEL) ---
+            if (currentStep === 'pappa') {
+                const korrekteAntwoord = Math.floor(currentWorkingNumber / divisor);
+                
+                if (antwoord === korrekteAntwoord) {
+                    // Antwoord is reg!
+                    quotientDigits.push(antwoord);
+                    document.getElementById(`q-digit-${currentDividendIndex}`).textContent = antwoord;
+                    document.getElementById(`q-digit-${currentDividendIndex}`).classList.remove('text-white');
+                    
+                    // Gaan na Mamma
+                    currentStep = 'mamma';
+                    verligFamilieLid('mamma');
+                    messageArea.textContent = `Mamma (Maal): Wat is ${antwoord} (van die dak) x ${divisor} (buite)?`;
+                    flitsKorrek();
+                } else {
+                    // Antwoord is verkeerd
+                    messageArea.textContent = `Probeer weer. Hoeveel keer gaan ${divisor} in ${currentWorkingNumber} in? Dink mooi.`;
+                    userInput.classList.add('incorrect-shake');
+                }
+            }
+            
+            // --- MAMMA SE BEURT (MAAL) ---
+            else if (currentStep === 'mamma') {
+                const laasteQuotientSyfer = quotientDigits[quotientDigits.length - 1];
+                const korrekteAntwoord = laasteQuotientSyfer * divisor;
+
+                if (antwoord === korrekteAntwoord) {
+                    // Antwoord is reg!
+                    // Wys die nommer onder die deeltal
+                    workingAreaEl.innerHTML += `<div class="border-b-2 border-slate-700 mt-[-2px] tracking-tighter">- ${antwoord}</div>`;
+                    
+                    // Gaan na Sussie
+                    currentStep = 'sussie';
+                    verligFamilieLid('sussie');
+                    messageArea.textContent = `Sussie (Aftrek): Wat is ${currentWorkingNumber} - ${antwoord}?`;
+                    flitsKorrek();
+                } else {
+                    // Antwoord is verkeerd
+                    messageArea.textContent = `Nie heeltemal nie. Wat is ${laasteQuotientSyfer} x ${divisor}?`;
+                    userInput.classList.add('incorrect-shake');
+                }
+            }
+            
+            // --- SUSSIE SE BEURT (AFTREK) ---
+            else if (currentStep === 'sussie') {
+                const laasteMaalAntwoord = parseInt(workingAreaEl.lastChild.textContent.replace('-', ''));
+                const korrekteAntwoord = currentWorkingNumber - laasteMaalAntwoord;
+
+                if (antwoord === korrekteAntwoord) {
+                    // Antwoord is reg!
+                    // Wys die aftrek-antwoord
+                    // Ons moet die nommer reg onder die vorige een plaas
+                    let antwoordString = String(korrekteAntwoord);
+                    // As ons 'n 0 het, moet ons dit wys
+                    if (currentDividendIndex < dividendDigits.length - 1) {
+                         // As dit 'n 0 is, maak dit "onsigbaar" sodat die volgende nommer langs dit kan kom
+                         // maar hou die spasie
+                        if (korrekteAntwoord === 0) {
+                            antwoordString = "&nbsp;"; 
+                        }
+                    }
+                    
+                    workingAreaEl.innerHTML += `<div class="werk-nommer tracking-tighter">${antwoordString}</div>`;
+                    
+                    // Stoor die res vir die volgende stap
+                    currentWorkingNumber = korrekteAntwoord;
+                    
+                    // Gaan na Boetie
+                    currentStep = 'boetie';
+                    verligFamilieLid('boetie');
+                    flitsKorrek();
+                    gaanVoort(); // Boetie se stap gebeur outomaties
+                } else {
+                    // Antwoord is verkeerd
+                    messageArea.textContent = `Oeps! Kyk weer. Wat is ${currentWorkingNumber} - ${laasteMaalAntwoord}?`;
+                    userInput.classList.add('incorrect-shake');
+                }
+            }
+            
+            // --- BOETIE SE BEURT (BRING AF) ---
+            else if (currentStep === 'boetie') {
+                currentDividendIndex++; // Beweeg na die volgende syfer
+                
+                if (currentDividendIndex < dividendDigits.length) {
+                    // Daar is nog nommers!
+                    const nommerOmAfTeBring = dividendDigits[currentDividendIndex];
+                    messageArea.textContent = `Boetie (Bring af): Bring die ${nommerOmAfTeBring} af.`;
+                    
+                    // "Bring af" animasie
+                    // Verwyder die "&nbsp;" as dit daar was
+                    if (workingAreaEl.lastChild.innerHTML === "&nbsp;") {
+                        workingAreaEl.lastChild.innerHTML = "";
+                    }
+                    workingAreaEl.lastChild.innerHTML += `${nommerOmAfTeBring}`;
+                    
+                    // Update die werk-nommer
+                    currentWorkingNumber = parseInt(String(currentWorkingNumber === 0 ? '' : currentWorkingNumber) + String(nommerOmAfTeBring));
+
+                    // Gaan terug na Pappa
+                    currentStep = 'pappa';
+                    verligFamilieLid('pappa');
+                    verligDividendSyfer(null, true); // Verlig die nuwe nommer in die werk-area
+                    messageArea.textContent = `Pappa (Deel): Hoeveel keer gaan ${divisor} in ${currentWorkingNumber} in?`;
+
+                } else {
+                    // Geen nommers oor nie!
+                    if (currentWorkingNumber === 0) {
+                        // KLAAR!
+                        messageArea.textContent = `Mooi so! Die res is 0. Jy is KLAAR! Die antwoord is ${quotientDigits.join('')}.`;
+                        currentStep = 'klaar';
+                        verligFamilieLid(null);
+                        userInput.disabled = true;
+                        checkButton.disabled = true;
+                        newProblemButton.classList.remove('hidden');
+                        verligDividendSyfer(null);
+                    } else {
+                        // KLAAR MET 'N RES
+                         messageArea.textContent = `Fantasties! Daar is niks oor om af te bring nie. Jou Res is ${currentWorkingNumber}. Die antwoord is ${quotientDigits.join('')} Res ${currentWorkingNumber}.`;
+                        currentStep = 'klaar';
+                        verligFamilieLid(null);
+                        userInput.disabled = true;
+                        checkButton.disabled = true;
+                        newProblemButton.classList.remove('hidden');
+                        verligDividendSyfer(null);
+                    }
+                }
+            }
+            
+            // Maak die invoerveld skoon vir die volgende stap
+            if (currentStep !== 'klaar') {
+                userInput.value = '';
+                userInput.focus();
+            }
+        }
+        
+        // --- Funksie om 'n groen flits te wys ---
+        function flitsKorrek() {
+            userInput.classList.add('correct-flash');
+            setTimeout(() => {
+                userInput.classList.remove('correct-flash');
+            }, 500);
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', beginSom);
+        checkButton.addEventListener('click', gaanVoort);
+        newProblemButton.addEventListener('click', generateNewProblem);
+        
+        // Laat "Enter" sleutel ook werk
+        userInput.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter' && !checkButton.disabled) {
+                gaanVoort();
+            }
+        });
+
+        // --- Begin die heel eerste som ---
+        setupProblem(4, 96);
+
+    </script>
+</body>
+</html>
